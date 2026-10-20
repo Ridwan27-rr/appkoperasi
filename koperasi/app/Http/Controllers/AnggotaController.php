@@ -2,63 +2,93 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Anggota;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class AnggotaController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function index(Request $request)
     {
-        return view('anggota.index');
+        $daftar = Anggota::query()
+            ->when($request->search, function ($query, $search) {
+                $query->where(function ($sub) use ($search) {
+                    $sub->where('nama', 'like', "%{$search}%")
+                        ->orWhere('no_anggota', 'like', "%{$search}%")
+                        ->orWhere('nik', 'like', "%{$search}%");
+                });
+            })
+            ->when($request->status, fn($query, $status) => $query->where('status', $status))
+            ->latest()
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('anggota.index', compact('daftar'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        //
+        return view('anggota.create');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
-        //
+        $data = $request->validate($this->rules());
+
+        Anggota::create($data);
+
+        return redirect()->route('anggota.index')
+            ->with('success', 'Anggota berhasil ditambahkan.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function show(Anggota $anggota)
     {
-        //
+        return view('anggota.show', compact('anggota'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
+    public function edit(Anggota $anggota)
     {
-        //
+        return view('anggota.edit', compact('anggota'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
+    public function update(Request $request, Anggota $anggota)
     {
-        //
+        $data = $request->validate($this->rules($anggota));
+
+        $anggota->update($data);
+
+        return redirect()->route('anggota.index')
+            ->with('success', 'Data anggota berhasil diperbarui.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+    public function destroy(Anggota $anggota)
     {
-        //
+        try {
+            $anggota->delete();
+        } catch (QueryException $e) {
+            return redirect()->route('anggota.index')
+                ->with('error', 'Anggota tidak bisa dihapus karena sudah punya data simpanan atau pinjaman. Ubah statusnya menjadi nonaktif saja.');
+        }
+
+        return redirect()->route('anggota.index')
+            ->with('success', 'Anggota berhasil dihapus.');
+    }
+
+    private function rules(?Anggota $anggota = null): array
+    {
+        return [
+            'no_anggota'        => ['required', 'string', 'max:30', Rule::unique(Anggota::class)->ignore($anggota)],
+            'nik'               => ['required', 'digits:16', Rule::unique(Anggota::class)->ignore($anggota)],
+            'nama'              => ['required', 'string', 'max:150'],
+            'jenis_kelamin'     => ['required', 'in:L,P'],
+            'tempat_lahir'      => ['nullable', 'string', 'max:100'],
+            'tanggal_lahir'     => ['nullable', 'date', 'before:today'],
+            'alamat'            => ['required', 'string'],
+            'no_hp'             => ['required', 'string', 'max:20'],
+            'email'             => ['nullable', 'email', 'max:255', Rule::unique(Anggota::class)->ignore($anggota)],
+            'tanggal_bergabung' => ['required', 'date'],
+            'status'            => ['required', 'in:aktif,nonaktif'],
+        ];
     }
 }

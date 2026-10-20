@@ -9,17 +9,25 @@ class Simpanan extends Model
 {
     protected $table = 'simpanan';
 
+    // status, created_by, dan diverifikasi_* sengaja tidak masuk fillable:
+    // diisi eksplisit oleh controller, bukan dari input pengguna.
     protected $fillable = [
         'anggota_id',
         'jenis',
         'nominal',
         'tanggal_transaksi',
-        'status',
-        'created_by',
-        'diverifikasi_oleh',
     ];
 
-        public function anggota(): BelongsTo
+    protected function casts(): array
+    {
+        return [
+            'nominal' => 'decimal:2',
+            'tanggal_transaksi' => 'datetime',
+            'diverifikasi_pada' => 'datetime',
+        ];
+    }
+
+    public function anggota(): BelongsTo
     {
         return $this->belongsTo(Anggota::class);
     }

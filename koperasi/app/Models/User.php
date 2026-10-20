@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class User extends Authenticatable
 {
@@ -41,6 +42,11 @@ class User extends Authenticatable
         return $this->hasMany(Simpanan::class, 'diverifikasi_oleh');
     }
 
+    public function anggota(): HasOne
+    {
+        return $this->hasOne(Anggota::class);
+    }
+   
     public function isAdmin(): bool
     {
         return $this->role === 'admin';

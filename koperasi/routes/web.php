@@ -6,15 +6,17 @@ use App\Http\Controllers\SimpananController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
-// Halaman utama: arahkan ke daftar anggota
-Route::get('/', function () {
-    return redirect()->route('anggota.index');
-})->middleware('auth');
+// Halaman awal setelah login, disesuaikan dengan role
+$beranda = function () {
+    $role = request()->user()->role;
 
-// Route bawaan Breeze (dipakai setelah login/register)
-Route::get('/dashboard', function () {
-    return redirect()->route('anggota.index');
-})->middleware('auth')->name('dashboard');
+    return in_array($role, ['admin', 'pengurus', 'bendahara'], true)
+        ? redirect()->route('anggota.index')
+        : redirect()->route('simpanan.index');
+};
+
+Route::get('/', $beranda)->middleware('auth');
+Route::get('/dashboard', $beranda)->middleware('auth')->name('dashboard');
 
 // Profil pengguna (bawaan Breeze)
 Route::middleware('auth')->group(function () {
@@ -23,10 +25,33 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-// Modul anggota dan simpanan (semua user yang sudah login)
+// Anggota: admin & pengurus mengelola (kecuali daftar & detail)
+Route::middleware(['auth', 'role:admin,pengurus'])->group(function () {
+    Route::resource('anggota', AnggotaController::class)
+        ->parameters(['anggota' => 'anggota'])
+        ->except(['index', 'show']);
+});
+
+// Anggota: daftar dibuka juga untuk bendahara (hanya melihat)
+Route::middleware(['auth', 'role:admin,pengurus,bendahara'])->group(function () {
+    Route::get('anggota', [AnggotaController::class, 'index'])->name('anggota.index');
+});
+
+// Anggota: detail. Hak akses dicek di controller (anggota hanya profil sendiri)
 Route::middleware('auth')->group(function () {
-    Route::resource('anggota', AnggotaController::class);
-    Route::resource('simpanan', SimpananController::class);
+    Route::get('anggota/{anggota}', [AnggotaController::class, 'show'])->name('anggota.show');
+});
+
+// Simpanan: semua user login bisa melihat (anggota hanya miliknya, difilter di controller)
+Route::middleware('auth')->group(function () {
+    Route::get('simpanan', [SimpananController::class, 'index'])->name('simpanan.index');
+});
+
+// Simpanan: mencatat & memverifikasi hanya admin & bendahara
+Route::middleware(['auth', 'role:admin,bendahara'])->group(function () {
+    Route::post('simpanan', [SimpananController::class, 'store'])->name('simpanan.store');
+    Route::patch('simpanan/{simpanan}/verifikasi', [SimpananController::class, 'verifikasi'])
+        ->name('simpanan.verifikasi');
 });
 
 // Manajemen user (khusus admin)
@@ -34,5 +59,4 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::resource('users', UserController::class);
 });
 
-// Route login, logout, register, reset password dari Breeze
-require __DIR__.'/auth.php';
+require __DIR__ . '/auth.php';

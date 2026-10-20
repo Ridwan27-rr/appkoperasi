@@ -2,63 +2,68 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Anggota;
+use App\Models\Simpanan;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class SimpananController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
-        return view('simpanan.index');
+        $user = Auth::user();
+
+        $query = Simpanan::with(['anggota', 'pembuat', 'verifikator'])
+            ->latest('tanggal_transaksi')
+            ->latest('id');
+
+        // Anggota biasa hanya boleh melihat simpanan miliknya sendiri
+        if ($user->role === 'anggota') {
+            $query->whereHas('anggota', function ($q) use ($user) {
+                $q->where('user_id', $user->id);
+            });
+        }
+
+        $simpanan = $query->get();
+
+        // Daftar anggota untuk dropdown form (hanya dipakai admin & bendahara)
+        $daftarAnggota = in_array($user->role, ['admin', 'bendahara'], true)
+            ? Anggota::orderBy('nama')->get()
+            : collect();
+
+        return view('simpanan.index', compact('simpanan', 'daftarAnggota'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function store(Request $request): RedirectResponse
     {
-        //
+        $data = $request->validate([
+            'anggota_id'        => ['required', 'exists:anggota,id'],
+            'jenis'             => ['required', 'string', 'max:50'],
+            'nominal'           => ['required', 'numeric', 'min:1'],
+            'tanggal_transaksi' => ['required', 'date'],
+        ]);
+
+        $simpanan = new Simpanan($data);
+        $simpanan->status = 'menunggu';        // sesuaikan dengan nilai status di aplikasimu
+        $simpanan->created_by = Auth::id();
+        $simpanan->save();
+
+        return redirect()->route('simpanan.index')
+            ->with('success', 'Simpanan berhasil dicatat.');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function verifikasi(Simpanan $simpanan): RedirectResponse
     {
-        //
-    }
+        if ($simpanan->status === 'terverifikasi') {
+            return back()->with('success', 'Simpanan ini sudah diverifikasi sebelumnya.');
+        }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        //
-    }
+        $simpanan->status = 'terverifikasi';   // sesuaikan juga
+        $simpanan->diverifikasi_oleh = Auth::id();
+        $simpanan->diverifikasi_pada = now();
+        $simpanan->save();
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
+        return back()->with('success', 'Simpanan berhasil diverifikasi.');
     }
 }
