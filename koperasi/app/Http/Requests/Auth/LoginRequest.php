@@ -57,7 +57,14 @@ class LoginRequest extends FormRequest
                 'email' => trans('auth.failed'),
             ]);
         }
+        
+        if (! Auth::user()->is_active) {
+            Auth::logout();
 
+            throw ValidationException::withMessages([
+                'email' => 'Akunmu belum aktif. Tunggu persetujuan admin.',
+            ]);
+        }
         RateLimiter::clear($this->throttleKey());
     }
 
