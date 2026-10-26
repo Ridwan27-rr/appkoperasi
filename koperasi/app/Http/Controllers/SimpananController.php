@@ -10,29 +10,59 @@ use Illuminate\Support\Facades\Auth;
 
 class SimpananController extends Controller
 {
-    public function index()
+    /**
+     * Query dasar simpanan sesuai role:
+     * anggota hanya melihat miliknya, role lain melihat semua.
+     */
+    private function queryUntuk($user)
     {
-        $user = Auth::user();
+        $query = Simpanan::query();
 
-        $query = Simpanan::with(['anggota', 'pembuat', 'verifikator'])
-            ->latest('tanggal_transaksi')
-            ->latest('id');
-
-        // Anggota biasa hanya boleh melihat simpanan miliknya sendiri
         if ($user->role === 'anggota') {
             $query->whereHas('anggota', function ($q) use ($user) {
                 $q->where('user_id', $user->id);
             });
         }
 
-        $simpanan = $query->get();
+        return $query;
+    }
 
-        // Daftar anggota untuk dropdown form (hanya dipakai admin & bendahara)
-        $daftarAnggota = in_array($user->role, ['admin', 'bendahara'], true)
+    public function index()
+    {
+        $user = Auth::user();
+
+        $simpanan = $this->queryUntuk($user)
+            ->with(['anggota', 'pembuat', 'verifikator'])
+            ->latest('tanggal_transaksi')
+            ->latest('id')
+            ->get();
+
+        // Ringkasan saldo: hanya simpanan yang sudah diverifikasi, per jenis
+        $perJenis = $this->queryUntuk($user)
+            ->where('status', 'terverifikasi')
+            ->selectRaw('jenis, SUM(nominal) as total')
+            ->groupBy('jenis')
+            ->orderBy('jenis')
+            ->pluck('total', 'jenis');
+
+        $totalSaldo = $perJenis->sum();
+
+        // Dropdown anggota hanya untuk bendahara (yang mencatat simpanan)
+        $daftarAnggota = $user->role === 'bendahara'
             ? Anggota::orderBy('nama')->get()
             : collect();
 
-        return view('simpanan.index', compact('simpanan', 'daftarAnggota'));
+        // Peringatan untuk anggota yang akunnya belum terhubung ke data anggota
+        $belumTerhubung = $user->role === 'anggota'
+            && ! Anggota::where('user_id', $user->id)->exists();
+
+        return view('simpanan.index', compact(
+            'simpanan',
+            'perJenis',
+            'totalSaldo',
+            'daftarAnggota',
+            'belumTerhubung'
+        ));
     }
 
     public function store(Request $request): RedirectResponse
