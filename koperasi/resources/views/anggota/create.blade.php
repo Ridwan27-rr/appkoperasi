@@ -28,7 +28,7 @@
 
     <div class="mb-3">
         <label class="form-label">Nama *</label>
-        <input type="text" name="nama" value="{{ old('nama') }}"
+        <input type="text" name="nama" value="{{ old('nama', $userDipilih->name ?? '') }}"
             class="form-control @error('nama') is-invalid @enderror">
         @error('nama') <div class="invalid-feedback">{{ $message }}</div> @enderror
     </div>
@@ -74,7 +74,7 @@
         </div>
         <div class="col-md-6 mb-3">
             <label class="form-label">Email</label>
-            <input type="email" name="email" value="{{ old('email') }}"
+            <input type="email" name="email" value="{{ old('email', $userDipilih->email ?? '') }}"
                 class="form-control @error('email') is-invalid @enderror">
             @error('email') <div class="invalid-feedback">{{ $message }}</div> @enderror
         </div>
@@ -95,6 +95,21 @@
             </select>
             @error('status') <div class="invalid-feedback">{{ $message }}</div> @enderror
         </div>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Akun Login (opsional)</label>
+        <select name="user_id" class="form-select @error('user_id') is-invalid @enderror">
+            <option value="">-- Tanpa akun login --</option>
+            @foreach($akun as $u)
+            <option value="{{ $u->id }}"
+                @selected((string) old('user_id', $userDipilih->id ?? '') === (string) $u->id)>
+                {{ $u->name }} ({{ $u->email }})
+            </option>
+            @endforeach
+        </select>
+        <div class="form-text">Hanya akun ber-role Anggota yang belum terhubung ke data anggota.</div>
+        @error('user_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
     </div>
 
     <div>

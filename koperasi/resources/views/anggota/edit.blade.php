@@ -5,7 +5,7 @@
 @section('content')
 <div class="mb-4">
     <h2>Edit Anggota</h2>
-    <p class="text-muted">Perbarui data anggota {{ $anggota->nama }}.</p>
+    <p class="text-muted">{{ $anggota->no_anggota }} - {{ $anggota->nama }}</p>
 </div>
 
 <form action="{{ route('anggota.update', $anggota) }}" method="POST" class="card p-4">
@@ -97,6 +97,21 @@
             </select>
             @error('status') <div class="invalid-feedback">{{ $message }}</div> @enderror
         </div>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Akun Login (opsional)</label>
+        <select name="user_id" class="form-select @error('user_id') is-invalid @enderror">
+            <option value="">-- Tanpa akun login --</option>
+            @foreach($akun as $u)
+            <option value="{{ $u->id }}"
+                @selected((string) old('user_id', $anggota->user_id) === (string) $u->id)>
+                {{ $u->name }} ({{ $u->email }})
+            </option>
+            @endforeach
+        </select>
+        <div class="form-text">Hanya akun ber-role Anggota yang belum terhubung ke data anggota.</div>
+        @error('user_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
     </div>
 
     <div>
