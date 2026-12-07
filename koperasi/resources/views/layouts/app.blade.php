@@ -11,7 +11,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
+    {{-- Bootstrap tetap dari Vite, AdminLTE ditumpuk setelahnya --}}
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/admin-lte@4.0.0-rc4/dist/css/adminlte.min.css">
 
     <style>
         :root {
@@ -38,48 +40,50 @@
             letter-spacing: -0.01em;
         }
 
-        /* ---------- Navbar ---------- */
-        .navbar-kk {
-            background: linear-gradient(90deg, #1e40af 0%, #2563eb 55%, #3b82f6 100%);
-            box-shadow: 0 4px 16px rgba(37, 99, 235, .25);
-            padding-top: .6rem;
-            padding-bottom: .6rem;
+        /* ---------- Sidebar & header ---------- */
+        .app-sidebar {
+            background: linear-gradient(180deg, #1e40af 0%, #2563eb 100%) !important;
         }
 
-        .navbar-kk .navbar-brand {
+        .app-sidebar .sidebar-brand {
+            border-bottom: 1px solid rgba(255, 255, 255, .15);
+        }
+
+        .app-sidebar .brand-link {
+            color: #fff;
             font-weight: 700;
-            letter-spacing: -0.01em;
             font-size: 1.25rem;
+            letter-spacing: -0.01em;
         }
 
-        .navbar-kk .nav-link {
+        .app-sidebar .nav-link {
             color: rgba(255, 255, 255, .82);
             border-radius: .65rem;
-            padding: .45rem .8rem !important;
             font-weight: 500;
             transition: background .15s, color .15s;
         }
 
-        .navbar-kk .nav-link:hover {
+        .app-sidebar .nav-link:hover {
             background: rgba(255, 255, 255, .12);
             color: #fff;
         }
 
-        .navbar-kk .nav-link.active {
-            background: rgba(255, 255, 255, .22);
-            color: #fff;
+        .app-sidebar .nav-link.active {
+            background: rgba(255, 255, 255, .22) !important;
+            color: #fff !important;
             font-weight: 600;
+            box-shadow: none;
         }
 
-        .navbar-kk .nav-link .bi {
-            margin-right: .3rem;
+        .app-header {
+            box-shadow: 0 1px 3px rgba(15, 23, 42, .06);
         }
 
         .avatar-kk {
             width: 34px;
             height: 34px;
             border-radius: 50%;
-            background: rgba(255, 255, 255, .22);
+            background: var(--kk-primary);
             color: #fff;
             display: inline-flex;
             align-items: center;
@@ -256,21 +260,28 @@
             color: #d97706;
         }
 
-        footer {
+        .app-footer {
             color: var(--kk-muted);
+            background: transparent;
+            border: 0;
         }
 
         @media print {
 
-            .navbar-kk,
-            footer {
+            .app-sidebar,
+            .app-header,
+            .app-footer {
                 display: none !important;
+            }
+
+            .app-main {
+                margin: 0 !important;
             }
         }
     </style>
 </head>
 
-<body>
+<body class="layout-fixed sidebar-expand-lg">
     @php
     $role = auth()->user()?->role;
     $staf = in_array($role, ['admin', 'pengurus', 'bendahara'], true);
@@ -279,98 +290,143 @@
     : 0;
     @endphp
 
-    <nav class="navbar navbar-expand-lg navbar-dark navbar-kk">
-        <div class="container-fluid px-4">
-            <a class="navbar-brand" href="{{ route('beranda') }}">
-                <i class="bi bi-bank2 me-1"></i> KoperasiKu
-            </a>
+    <div class="app-wrapper">
 
-            <button class="navbar-toggler border-0" type="button"
-                data-bs-toggle="collapse" data-bs-target="#navbarMenu"
-                aria-controls="navbarMenu" aria-expanded="false"
-                aria-label="Buka navigasi">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-
-            <div class="collapse navbar-collapse" id="navbarMenu">
-                <ul class="navbar-nav me-auto gap-lg-1 mt-2 mt-lg-0">
+        {{-- ===== Header tipis ===== --}}
+        <nav class="app-header navbar navbar-expand bg-body">
+            <div class="container-fluid">
+                <ul class="navbar-nav">
                     <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}"
-                            href="{{ route('dashboard') }}"><i class="bi bi-speedometer2"></i>Dashboard</a>
-                    </li>
-
-                    @if($staf)
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('anggota.*') ? 'active' : '' }}"
-                            href="{{ route('anggota.index') }}"><i class="bi bi-people"></i>Data Anggota</a>
-                    </li>
-                    @endif
-
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('simpanan.*') ? 'active' : '' }}"
-                            href="{{ route('simpanan.index') }}"><i class="bi bi-piggy-bank"></i>Simpanan</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('pinjaman.*') ? 'active' : '' }}"
-                            href="{{ route('pinjaman.index') }}"><i class="bi bi-cash-stack"></i>Pinjaman</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('angsuran.*') ? 'active' : '' }}"
-                            href="{{ route('angsuran.index') }}"><i class="bi bi-calendar-check"></i>Angsuran</a>
-                    </li>
-
-                    @if($staf)
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('laporan.*') ? 'active' : '' }}"
-                            href="{{ route('laporan.index') }}"><i class="bi bi-bar-chart-line"></i>Laporan</a>
-                    </li>
-                    @endif
-
-                    @if($role === 'admin')
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('pendaftaran.*') ? 'active' : '' }}"
-                            href="{{ route('pendaftaran.index') }}">
-                            <i class="bi bi-person-plus"></i>Pendaftaran
-                            @if($menunggu > 0)
-                            <span class="badge bg-warning text-dark ms-1">{{ $menunggu }}</span>
-                            @endif
+                        <a class="nav-link" data-lte-toggle="sidebar" href="#" role="button" aria-label="Buka/tutup sidebar">
+                            <i class="bi bi-list fs-4"></i>
                         </a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('users.*') ? 'active' : '' }}"
-                            href="{{ route('users.index') }}"><i class="bi bi-shield-lock"></i>Manajemen User</a>
-                    </li>
-                    @endif
                 </ul>
 
                 @auth
-                <div class="d-flex align-items-center gap-3 mt-3 mt-lg-0">
-                    <div class="d-flex align-items-center gap-2 text-white">
+                <ul class="navbar-nav ms-auto align-items-center gap-3">
+                    <li class="nav-item d-flex align-items-center gap-2">
                         <span class="avatar-kk">{{ strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
-                        <div class="lh-sm">
+                        <div class="lh-sm d-none d-sm-block">
                             <div class="fw-semibold">{{ auth()->user()->name }}</div>
-                            <div class="small" style="opacity:.8">{{ ucfirst(auth()->user()->role) }}</div>
+                            <div class="small text-secondary">{{ ucfirst(auth()->user()->role) }}</div>
                         </div>
-                    </div>
-                    <form action="{{ route('logout') }}" method="POST">
-                        @csrf
-                        <button type="submit" class="btn btn-light btn-sm">
-                            <i class="bi bi-box-arrow-right me-1"></i>Logout
-                        </button>
-                    </form>
-                </div>
+                    </li>
+                    <li class="nav-item">
+                        <form action="{{ route('logout') }}" method="POST">
+                            @csrf
+                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                <i class="bi bi-box-arrow-right me-1"></i>Logout
+                            </button>
+                        </form>
+                    </li>
+                </ul>
                 @endauth
             </div>
-        </div>
-    </nav>
+        </nav>
 
-    <main>
-        @yield('content')
-    </main>
+        {{-- ===== Sidebar ===== --}}
+        <aside class="app-sidebar shadow" data-bs-theme="dark">
+            <div class="sidebar-brand">
+                <a href="{{ route('beranda') }}" class="brand-link">
+                    <i class="bi bi-bank2 me-1"></i>
+                    <span class="brand-text">KoperasiKu</span>
+                </a>
+            </div>
 
-    <footer class="text-center py-4">
-        <small>&copy; {{ date('Y') }} KoperasiKu</small>
-    </footer>
+            <div class="sidebar-wrapper">
+                <nav class="mt-2">
+                    <ul class="nav sidebar-menu flex-column" role="menu" data-accordion="false">
+
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}"
+                                href="{{ route('dashboard') }}">
+                                <i class="nav-icon bi bi-speedometer2"></i>
+                                <p>Dashboard</p>
+                            </a>
+                        </li>
+
+                        @if($staf)
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('anggota.*') ? 'active' : '' }}"
+                                href="{{ route('anggota.index') }}">
+                                <i class="nav-icon bi bi-people"></i>
+                                <p>Data Anggota</p>
+                            </a>
+                        </li>
+                        @endif
+
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('simpanan.*') ? 'active' : '' }}"
+                                href="{{ route('simpanan.index') }}">
+                                <i class="nav-icon bi bi-piggy-bank"></i>
+                                <p>Simpanan</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('pinjaman.*') ? 'active' : '' }}"
+                                href="{{ route('pinjaman.index') }}">
+                                <i class="nav-icon bi bi-cash-stack"></i>
+                                <p>Pinjaman</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('angsuran.*') ? 'active' : '' }}"
+                                href="{{ route('angsuran.index') }}">
+                                <i class="nav-icon bi bi-calendar-check"></i>
+                                <p>Angsuran</p>
+                            </a>
+                        </li>
+
+                        @if($staf)
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('laporan.*') ? 'active' : '' }}"
+                                href="{{ route('laporan.index') }}">
+                                <i class="nav-icon bi bi-bar-chart-line"></i>
+                                <p>Laporan</p>
+                            </a>
+                        </li>
+                        @endif
+
+                        @if($role === 'admin')
+                        <li class="nav-header">ADMINISTRASI</li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('pendaftaran.*') ? 'active' : '' }}"
+                                href="{{ route('pendaftaran.index') }}">
+                                <i class="nav-icon bi bi-person-plus"></i>
+                                <p>
+                                    Pendaftaran
+                                    @if($menunggu > 0)
+                                    <span class="badge bg-warning text-dark float-end">{{ $menunggu }}</span>
+                                    @endif
+                                </p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('users.*') ? 'active' : '' }}"
+                                href="{{ route('users.index') }}">
+                                <i class="nav-icon bi bi-shield-lock"></i>
+                                <p>Manajemen User</p>
+                            </a>
+                        </li>
+                        @endif
+
+                    </ul>
+                </nav>
+            </div>
+        </aside>
+
+        {{-- ===== Konten ===== --}}
+        <main class="app-main">
+            @yield('content')
+        </main>
+
+        <footer class="app-footer text-center">
+            <small>&copy; {{ date('Y') }} KoperasiKu</small>
+        </footer>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/admin-lte@4.0.0-rc4/dist/js/adminlte.min.js"></script>
 </body>
 
 </html>
