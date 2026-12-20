@@ -122,7 +122,7 @@
                         <th>Tanggal</th>
                         <th>Anggota</th>
                         <th class="text-end">Jumlah</th>
-                        <th class="text-center">Tenor</th>
+                        <th class="text-center">tenor</th>
                         <th class="text-end">Angsuran / bln</th>
                     </tr>
                 </thead>
