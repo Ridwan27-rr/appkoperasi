@@ -46,9 +46,24 @@ class User extends Authenticatable
     {
         return $this->hasOne(Anggota::class);
     }
-   
+
+    public function hasAnyRole(array $roles): bool
+    {
+        return in_array($this->role, $roles, true);
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
+    }
+
+    public function isPengurus(): bool
+    {
+        return $this->role === 'pengurus';
+    }
+
+    public function isUser(): bool
+    {
+        return $this->role === 'user';
     }
 }
